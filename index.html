@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eloise - Blog App</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Satisfy&family=Allura:wght@400&family=Special+Elite&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { overflow-x: hidden; }
+        #root { width: 100%; }
+    </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+// 250025002500 JSONBIN CONFIG 250025002500250025002500250025002500250025002500250025002500250025002500250025002500250025002500250025002500250025002500250025002500250025002500250025002500250025002500250025002500
+const JSONBIN_ID  = "6a1b74d621f9ee59d29f5c7f";
+const JSONBIN_KEY = "$2a$10$L8jvEu.45E97UqzyjbFJlOe1RN2Zfz2IIUn7Gg0ZkUViHy4jIYo1W";
+const BIN_URL     = `https://api.jsonbin.io/v3/b/${JSONBIN_ID}`;
+
+async function fetchData() {
+  const res = await fetch(BIN_URL + "/latest", {
+    headers: { "X-Master-Key": JSONBIN_KEY }
+  });
+  const json = await res.json();
+  return json.record;
+}
+
+async function saveData(data) {
+  await fetch(BIN_URL, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", "X-Master-Key": JSONBIN_KEY },
+    body: JSON.stringify(data)
+  });
+}
+
+// ─── THEMES ───────────────────────────────────────────────────────────────────
+const THEMES = {
+  coquette: {
+    name: '🌸 Coquette',
+    font: "'Quicksand', 'Poppins', sans-serif",
+    titleFont: "'Satisfy', 'Allura', cursive",
+    bgBase: '#fef3f8',
+    bgGradient: 'linear-gradient(135deg, rgba(254,243,248,0.7) 0%, rgba(240,244,255,0.7) 50%, rgba(232,248,245,0.7) 100%)',
+    bgOverlay: 'linear-gradient(135deg, rgba(254,243,248,0.5) 0%, rgba(240,244,255,0.5) 25%, rgba(232,248,245,0.5) 50%, rgba(255,250,205,0.5) 75%, rgba(255,240,245,0.5) 100%)',
+    cardBg: 'rgba(255,255,255,0.85)',
+    cardBorder: 'rgba(255,182,193,0.25)',
+    headerBg: 'rgba(255,255,255,0.85)',
+    headerBorder: 'rgba(255,182,193,0.3)',
+    titleGradient: 'linear-gradient(135deg, #ffb6c1 0%, #87ceeb 25%, #90ee90 50%, #ffe4b5 75%, #dda0dd 100%)',
+    accentBtn: 'linear-gradient(135deg, #ffb6c1 0%, #ffb6d9 100%)',
+    accentBtn2: 'linear-gradient(135deg, #90ee90 0%, #98ff98 100%)',
+    accentBtn3: 'linear-gradient(135deg, #87ceeb 0%, #b0e0e6 100%)',
+    likeBtn: 'linear-gradient(135deg, #ffb6c1 0%, #ffc0cb 100%)',
+    modalBorder: 'rgba(255,182,193,0.2)',
+    textPrimary: '#333',
+    textSecondary: '#999',
+    textBody: '#555',
+    inputBg: '#f8f9fa',
+    deco: '🎀',
+    deco2: '🌸',
+    branchColor: '#d4a5a5',
+    flowerColor: '#f5c9c9',
+    flowerColor2: '#f5d9d9',
+  },
+  cottagecore: {
+    name: '🌿 Cottagecore',
+    font: "'Quicksand', 'Poppins', sans-serif",
+    titleFont: "'Satisfy', cursive",
+    bgBase: '#f5ede4',
+    bgGradient: 'linear-gradient(135deg, rgba(245,237,228,0.85) 0%, rgba(230,215,200,0.8) 50%, rgba(220,210,195,0.85) 100%)',
+    bgOverlay: 'linear-gradient(135deg, rgba(245,237,228,0.55) 0%, rgba(235,220,205,0.45) 50%, rgba(225,212,198,0.55) 100%)',
+    cardBg: 'rgba(253,248,242,0.92)',
+    cardBorder: 'rgba(176,114,88,0.22)',
+    headerBg: 'rgba(245,237,228,0.94)',
+    headerBorder: 'rgba(176,114,88,0.28)',
+    titleGradient: 'linear-gradient(135deg, #b07258 0%, #c8956a 40%, #7a9c6a 100%)',
+    accentBtn: 'linear-gradient(135deg, #b07258 0%, #c8856a 100%)',
+    accentBtn2: 'linear-gradient(135deg, #7a9c6a 0%, #90b078 100%)',
+    accentBtn3: 'linear-gradient(135deg, #9aaa82 0%, #b0c098 100%)',
+    likeBtn: 'linear-gradient(135deg, #c07878 0%, #d89090 100%)',
+    modalBorder: 'rgba(176,114,88,0.2)',
+    textPrimary: '#4a3228',
+    textSecondary: '#9a7a68',
+    textBody: '#5a4238',
+    inputBg: '#faf4ee',
+    deco: '🍂',
+    deco2: '🌿',
+    branchColor: '#b08868',
+    flowerColor: '#dfc4a8',
+    flowerColor2: '#e8d4bc',
+  },
+  lazydays: {
+    name: '☁️ Lazy Days',
+    font: "'Quicksand', 'Poppins', sans-serif",
+    titleFont: "'Satisfy', cursive",
+    bgBase: '#f7f0ea',
+    bgGradient: 'linear-gradient(135deg, rgba(247,240,234,0.85) 0%, rgba(240,232,230,0.8) 50%, rgba(237,240,240,0.85) 100%)',
+    bgOverlay: 'linear-gradient(135deg, rgba(247,240,234,0.5) 0%, rgba(240,232,230,0.45) 50%, rgba(237,240,240,0.5) 100%)',
+    cardBg: 'rgba(255,252,250,0.92)',
+    cardBorder: 'rgba(112,198,191,0.25)',
+    headerBg: 'rgba(247,240,234,0.94)',
+    headerBorder: 'rgba(112,198,191,0.3)',
+    titleGradient: 'linear-gradient(135deg, #7fc3bf 0%, #f7b8ae 50%, #d6c9bf 100%)',
+    accentBtn: 'linear-gradient(135deg, #f7b8ae 0%, #f9c8c0 100%)',
+    accentBtn2: 'linear-gradient(135deg, #7fc3bf 0%, #99d5d0 100%)',
+    accentBtn3: 'linear-gradient(135deg, #d6c9bf 0%, #e4d8d0 100%)',
+    likeBtn: 'linear-gradient(135deg, #f7b8ae 0%, #f9c8c0 100%)',
+    modalBorder: 'rgba(112,198,191,0.2)',
+    textPrimary: '#4a4040',
+    textSecondary: '#a09090',
+    textBody: '#5a5050',
+    inputBg: '#fdf8f5',
+    deco: '☁️',
+    deco2: '🌷',
+    branchColor: '#c8b8b0',
+    flowerColor: '#f7d8d0',
+    flowerColor2: '#e8d0c8',
+  },
+  ocean: {
+    name: '🌊 Ocean',
+    font: "'Quicksand', 'Poppins', sans-serif",
+    titleFont: "'Satisfy', cursive",
+    bgBase: '#dce8ee',
+    bgGradient: 'linear-gradient(135deg, rgba(220,232,238,0.85) 0%, rgba(190,215,230,0.8) 50%, rgba(175,205,225,0.85) 100%)',
+    bgOverlay: 'linear-gradient(135deg, rgba(220,232,238,0.5) 0%, rgba(190,215,230,0.45) 50%, rgba(238,200,185,0.25) 100%)',
+    cardBg: 'rgba(240,248,252,0.9)',
+    cardBorder: 'rgba(85,130,155,0.22)',
+    headerBg: 'rgba(220,232,238,0.94)',
+    headerBorder: 'rgba(85,130,155,0.28)',
+    titleGradient: 'linear-gradient(135deg, #557b8a 0%, #85afc0 40%, #e8b8a8 100%)',
+    accentBtn: 'linear-gradient(135deg, #557b8a 0%, #6a9aac 100%)',
+    accentBtn2: 'linear-gradient(135deg, #3d6070 0%, #557b8a 100%)',
+    accentBtn3: 'linear-gradient(135deg, #85afc0 0%, #9dc5d5 100%)',
+    likeBtn: 'linear-gradient(135deg, #e8b8a8 0%, #f0cabb 100%)',
+    modalBorder: 'rgba(85,130,155,0.2)',
+    textPrimary: '#1e3a48',
+    textSecondary: '#6a90a0',
+    textBody: '#2e4a58',
+    inputBg: '#eef5f9',
+    deco: '🐚',
+    deco2: '🌊',
+    branchColor: '#85afc0',
+    flowerColor: '#c8dde8',
+    flowerColor2: '#ddeaf2',
+  },
+  dreamland: {
+    name: '🌙 Dreamland',
+    font: "'Quicksand', 'Poppins', sans-serif",
+    titleFont: "'Satisfy', cursive",
+    bgBase: '#edecf2',
+    bgGradient: 'linear-gradient(135deg, rgba(237,236,242,0.88) 0%, rgba(216,226,235,0.82) 50%, rgba(209,232,238,0.88) 100%)',
+    bgOverlay: 'linear-gradient(135deg, rgba(237,236,242,0.55) 0%, rgba(216,226,235,0.45) 50%, rgba(209,232,238,0.55) 100%)',
+    cardBg: 'rgba(244,237,229,0.88)',
+    cardBorder: 'rgba(136,151,170,0.22)',
+    headerBg: 'rgba(237,236,242,0.95)',
+    headerBorder: 'rgba(136,151,170,0.28)',
+    titleGradient: 'linear-gradient(135deg, #8897aa 0%, #c8c7d7 50%, #d1e8ee 100%)',
+    accentBtn: 'linear-gradient(135deg, #8897aa 0%, #9eaabb 100%)',
+    accentBtn2: 'linear-gradient(135deg, #c8c7d7 0%, #d8d7e5 100%)',
+    accentBtn3: 'linear-gradient(135deg, #d1e8ee 0%, #dff0f5 100%)',
+    likeBtn: 'linear-gradient(135deg, #8897aa 0%, #a0b0c0 100%)',
+    modalBorder: 'rgba(136,151,170,0.2)',
+    textPrimary: '#3a4050',
+    textSecondary: '#8897aa',
+    textBody: '#4a5060',
+    inputBg: '#f4ede5',
+    deco: '🌙',
+    deco2: '✨',
+    branchColor: '#c8c7d7',
+    flowerColor: '#d8e2eb',
+    flowerColor2: '#d1e8ee',
+  },
+};
+
+// ─── BACKGROUND SVG ───────────────────────────────────────────────────────────
+function ThemedBackground({ theme }) {
+  const t = THEMES[theme];
+  return (
+    <svg style={{ position:'absolute', top:0, left:0, width:'100%', height:'100%', zIndex:0, pointerEvents:'none' }}
+      preserveAspectRatio="xMidYMid slice" viewBox="0 0 1200 800">
+      <defs>
+        <pattern id="bgPattern" x="0" y="0" width="400" height="800" patternUnits="userSpaceOnUse">
+          <path d="M 50 0 Q 80 100 60 200 T 100 400" stroke={t.branchColor} strokeWidth="2" fill="none" opacity="0.5" />
+          <circle cx="60" cy="80" r="6" fill={t.flowerColor} opacity="0.7" />
+          <circle cx="55" cy="120" r="5" fill={t.flowerColor2} opacity="0.6" />
+          <circle cx="72" cy="160" r="6" fill={t.flowerColor} opacity="0.7" />
+          <circle cx="95" cy="350" r="6" fill={t.flowerColor} opacity="0.6" />
+          <path d="M 150 50 Q 190 120 170 240 T 200 450" stroke={t.branchColor} strokeWidth="2.5" fill="none" opacity="0.4" />
+          <circle cx="165" cy="90" r="5" fill={t.flowerColor2} opacity="0.65" />
+          <circle cx="175" cy="140" r="6" fill={t.flowerColor} opacity="0.7" />
+          <circle cx="195" cy="280" r="6" fill={t.flowerColor2} opacity="0.6" />
+          <path d="M 280 20 Q 320 90 300 200 T 330 420" stroke={t.branchColor} strokeWidth="2" fill="none" opacity="0.5" />
+          <circle cx="295" cy="70" r="5.5" fill={t.flowerColor} opacity="0.65" />
+          <circle cx="302" cy="145" r="6" fill={t.flowerColor2} opacity="0.7" />
+          <circle cx="320" cy="240" r="5.5" fill={t.flowerColor} opacity="0.6" />
+          <path d="M 350 60 Q 380 140 370 260 T 400 480" stroke={t.branchColor} strokeWidth="2" fill="none" opacity="0.45" />
+          <circle cx="365" cy="110" r="5" fill={t.flowerColor2} opacity="0.6" />
+          <circle cx="370" cy="200" r="6" fill={t.flowerColor} opacity="0.7" />
+        </pattern>
+      </defs>
+      <rect width="1200" height="800" fill={t.bgBase} />
+      <rect width="1200" height="800" fill="url(#bgPattern)" />
+    </svg>
+  );
+}
+
+// ─── LOGO ─────────────────────────────────────────────────────────────────────
+function CarnationLogo({ size = 80 }) {
+  return (
+    <svg viewBox="0 0 100 140" width={size} height={size * 1.4} xmlns="http://www.w3.org/2000/svg">
+      <line x1="50" y1="100" x2="50" y2="140" stroke="#7cb342" strokeWidth="2" />
+      <path d="M 45 120 Q 35 115 35 105" stroke="#8bc34a" strokeWidth="1.5" fill="none" />
+      <path d="M 55 120 Q 65 115 65 105" stroke="#8bc34a" strokeWidth="1.5" fill="none" />
+      <circle cx="50" cy="35" r="28" fill="#ffe4b5" opacity="0.8" />
+      <circle cx="30" cy="25" r="18" fill="#ffd699" /><circle cx="70" cy="25" r="18" fill="#ffd699" />
+      <circle cx="25" cy="45" r="18" fill="#ffd699" /><circle cx="75" cy="45" r="18" fill="#ffd699" />
+      <circle cx="40" cy="55" r="16" fill="#ffd699" /><circle cx="60" cy="55" r="16" fill="#ffd699" />
+      <circle cx="45" cy="20" r="14" fill="#ffcc80" /><circle cx="55" cy="20" r="14" fill="#ffcc80" />
+      <circle cx="25" cy="35" r="14" fill="#ffcc80" /><circle cx="75" cy="35" r="14" fill="#ffcc80" />
+      <circle cx="35" cy="50" r="13" fill="#ffcc80" /><circle cx="65" cy="50" r="13" fill="#ffcc80" />
+      <circle cx="50" cy="52" r="12" fill="#ffcc80" />
+      <circle cx="50" cy="30" r="12" fill="#ffb74d" /><circle cx="40" cy="40" r="11" fill="#ffb74d" />
+      <circle cx="60" cy="40" r="11" fill="#ffb74d" /><circle cx="50" cy="45" r="10" fill="#ffb74d" />
+    </svg>
+  );
+}
+
+// ─── THEME SWITCHER ───────────────────────────────────────────────────────────
+function ThemeSwitcher({ current, onChange, t }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={{ position:'relative' }}>
+      <button onClick={() => setOpen(!open)} style={{
+        background: t.accentBtn2, border:'none', borderRadius:'20px',
+        padding:'10px 20px', color:'white', fontWeight:'600',
+        cursor:'pointer', fontSize:'13px', fontFamily: t.font,
+        boxShadow:'0 4px 12px rgba(0,0,0,0.15)', transition:'all 0.2s'
+      }}>
+        {THEMES[current].name} ▾
+      </button>
+      {open && (
+        <div style={{
+          position:'absolute', top:'48px', right:0, background: t.cardBg,
+          border:`1px solid ${t.cardBorder}`, borderRadius:'16px',
+          boxShadow:'0 8px 30px rgba(0,0,0,0.15)', zIndex:300,
+          minWidth:'180px', overflow:'hidden'
+        }}>
+          {Object.entries(THEMES).map(([key, val]) => (
+            <button key={key} onClick={() => { onChange(key); setOpen(false); }} style={{
+              display:'block', width:'100%', padding:'12px 20px',
+              background: key === current ? t.accentBtn : 'transparent',
+              border:'none', textAlign:'left', cursor:'pointer',
+              color: key === current ? 'white' : t.textPrimary,
+              fontFamily: t.font, fontSize:'14px', fontWeight: key === current ? '600' : '400',
+              transition:'background 0.15s'
+            }}>
+              {val.name}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── MAIN APP ─────────────────────────────────────────────────────────────────
+function ElodieBlogApp() {
+  const [currentUser, setCurrentUser] = useState(null);
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [blogs, setBlogs] = useState([]);
+  const [showNewBlog, setShowNewBlog] = useState(false);
+  const [title, setTitle] = useState('');
+  const [content, setContent] = useState('');
+  const [showProfile, setShowProfile] = useState(false);
+  const [users, setUsers] = useState({});
+  const [theme, setTheme] = useState('coquette');
+  const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const saveTimer = useRef(null);
+
+  // Load from JSONBin on start; also restore theme + logged-in user from localStorage
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('elodie_theme');
+    const savedUser  = localStorage.getItem('elodie_current_user');
+    if (savedTheme && THEMES[savedTheme]) setTheme(savedTheme);
+    if (savedUser) setCurrentUser(savedUser);
+
+    fetchData().then(data => {
+      if (data) {
+        if (data.blogs) setBlogs(data.blogs);
+        if (data.users) setUsers(data.users);
+      }
+      setLoading(false);
+    }).catch(() => setLoading(false));
+  }, []);
+
+  // Save theme + current user locally (no need to sync these to JSONBin)
+  useEffect(() => { try { localStorage.setItem('elodie_theme', theme); } catch(e) {} }, [theme]);
+  useEffect(() => {
+    try {
+      if (currentUser) localStorage.setItem('elodie_current_user', currentUser);
+      else localStorage.removeItem('elodie_current_user');
+    } catch(e) {}
+  }, [currentUser]);
+
+  // Debounced save to JSONBin whenever blogs or users change (skip first render)
+  const isFirstRender = useRef(true);
+  useEffect(() => {
+    if (loading) return;
+    if (isFirstRender.current) { isFirstRender.current = false; return; }
+    clearTimeout(saveTimer.current);
+    setSyncing(true);
+    saveTimer.current = setTimeout(() => {
+      saveData({ blogs, users }).finally(() => setSyncing(false));
+    }, 800);
+  }, [blogs, users]);
+
+  const t = THEMES[theme];
+
+  const handleLogin = (e) => {
+    e.preventDefault();
+    if (!username.trim()) return;
+    if (!users[username]) {
+      setUsers({ ...users, [username]: { password, joinDate: new Date().toLocaleDateString() } });
+    }
+    setCurrentUser(username);
+    setUsername(''); setPassword('');
+  };
+
+  const handleCreateBlog = (e) => {
+    e.preventDefault();
+    if (!title.trim() || !content.trim()) return;
+    setBlogs([{ id: Date.now(), author: currentUser, title, content, date: new Date().toLocaleDateString(), likes: 0 }, ...blogs]);
+    setTitle(''); setContent(''); setShowNewBlog(false);
+  };
+
+  const deleteBlog = (id) => setBlogs(blogs.filter(b => b.id !== id));
+  const toggleLike = (id) => setBlogs(blogs.map(b => {
+    if (b.id !== id) return b;
+    const likedBy = b.likedBy || [];
+    const hasLiked = likedBy.includes(currentUser);
+    return {
+      ...b,
+      likes: hasLiked ? b.likes - 1 : b.likes + 1,
+      likedBy: hasLiked ? likedBy.filter(u => u !== currentUser) : [...likedBy, currentUser]
+    };
+  }));
+  const toggleDislike = (id) => setBlogs(blogs.map(b => {
+    if (b.id !== id) return b;
+    const dislikedBy = b.dislikedBy || [];
+    const hasDisliked = dislikedBy.includes(currentUser);
+    // if user had liked, remove like first
+    const likedBy = b.likedBy || [];
+    const hadLiked = likedBy.includes(currentUser);
+    return {
+      ...b,
+      likes: hadLiked ? b.likes - 1 : b.likes,
+      likedBy: hadLiked ? likedBy.filter(u => u !== currentUser) : likedBy,
+      dislikes: hasDisliked ? (b.dislikes || 1) - 1 : (b.dislikes || 0) + 1,
+      dislikedBy: hasDisliked ? dislikedBy.filter(u => u !== currentUser) : [...dislikedBy, currentUser]
+    };
+  }));
+  const handleLogout = () => { setCurrentUser(null); setShowProfile(false); };
+
+  const [openComments, setOpenComments] = useState({});
+  const [expandedPosts, setExpandedPosts] = useState({});
+  const toggleExpand = (id) => setExpandedPosts(prev => ({ ...prev, [id]: !prev[id] }));
+  const [commentInputs, setCommentInputs] = useState({});
+
+  const toggleComments = (id) => setOpenComments(prev => ({ ...prev, [id]: !prev[id] }));
+
+  const addComment = (blogId) => {
+    const text = (commentInputs[blogId] || '').trim();
+    if (!text) return;
+    const newComment = { id: Date.now(), author: currentUser, text, date: new Date().toLocaleDateString() };
+    setBlogs(blogs.map(b => b.id === blogId
+      ? { ...b, comments: [...(b.comments || []), newComment] }
+      : b
+    ));
+    setCommentInputs(prev => ({ ...prev, [blogId]: '' }));
+  };
+
+  const deleteComment = (blogId, commentId) => {
+    setBlogs(blogs.map(b => b.id === blogId
+      ? { ...b, comments: (b.comments || []).filter(c => c.id !== commentId) }
+      : b
+    ));
+  };
+
+  const inputStyle = {
+    width:'100%', padding:'14px 18px', marginBottom:'16px',
+    border: 'none',
+    borderRadius:'20px', background: t.inputBg,
+    fontSize:'15px', outline:'none', transition:'all 0.3s ease',
+    boxShadow:'0 2px 8px rgba(0,0,0,0.04)', color: t.textPrimary,
+    fontFamily: t.font, boxSizing:'border-box'
+  };
+
+  const btnStyle = (bg) => ({
+    padding:'14px', border:'none', borderRadius:'20px',
+    background: bg, color:'white', fontWeight:'600',
+    cursor:'pointer', fontSize:'15px', width:'100%',
+    fontFamily: t.font, transition:'all 0.2s'
+  });
+
+  // ── LOADING SCREEN ──
+  if (loading) {
+    return (
+      <div style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', background: t.bgBase, fontFamily: t.font }}>
+        <div style={{ textAlign:'center' }}>
+          <div style={{ fontSize:'48px', marginBottom:'16px', animation:'spin 1.5s linear infinite' }}>🌸</div>
+          <p style={{ color: t.textSecondary, fontSize:'16px', fontWeight:'500' }}>Loading Eloise...</p>
+          <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
+        </div>
+      </div>
+    );
+  }
+
+  // ── LOGIN SCREEN ──
+  if (!currentUser) {
+    return (
+      <div style={{ minHeight:'100vh', position:'relative', display:'flex', alignItems:'center', justifyContent:'center', fontFamily: t.font, overflow:'hidden' }}>
+        <ThemedBackground theme={theme} />
+        <div style={{ position:'absolute', inset:0, background: t.bgGradient, zIndex:1, pointerEvents:'none' }} />
+        <div style={{ position:'absolute', top:'20px', right:'30px', fontSize:'48px', opacity:0.4, zIndex:2 }}>{t.deco}</div>
+        <div style={{ position:'absolute', bottom:'40px', left:'20px', fontSize:'56px', opacity:0.3, zIndex:2 }}>{t.deco}</div>
+
+        {/* Theme switcher on login */}
+        <div style={{ position:'absolute', top:'20px', left:'20px', zIndex:50 }}>
+          <ThemeSwitcher current={theme} onChange={setTheme} t={t} />
+        </div>
+
+        <div style={{
+          background: 'rgba(255,255,255,0.95)',
+          backdropFilter:'blur(20px)', borderRadius:'30px', padding:'60px 50px',
+          maxWidth:'420px', width:'90%', boxShadow:'0 20px 60px rgba(0,0,0,0.12)',
+          border:`2px solid ${t.modalBorder}`, textAlign:'center', position:'relative', zIndex:10
+        }}>
+          <div style={{ marginBottom:'15px', display:'flex', justifyContent:'center' }}>
+            <CarnationLogo size={60} />
+          </div>
+          <h1 style={{
+            margin:'0 0 10px 0',
+            background: t.titleGradient !== 'none' ? t.titleGradient : 'none',
+            WebkitBackgroundClip: t.titleGradient !== 'none' ? 'text' : 'unset',
+            backgroundClip: t.titleGradient !== 'none' ? 'text' : 'unset',
+            WebkitTextFillColor: t.titleGradient !== 'none' ? 'transparent' : (t.titleColor || t.textPrimary),
+            color: t.titleColor || t.textPrimary,
+            fontWeight:'700', fontFamily: t.titleFont, fontSize:'64px', letterSpacing: '-1px'
+          }}>Eloise</h1>
+          <p style={{ color: t.textSecondary, marginBottom:'40px', fontSize:'14px', fontWeight:'500' }}>
+            '✨ discover new discoveries ✨'
+          </p>
+          <form onSubmit={handleLogin}>
+            <input type="text" placeholder="Choose your username" value={username} onChange={(e) => setUsername(e.target.value)} style={inputStyle} />
+            <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} style={{...inputStyle, marginBottom:'28px'}} />
+            <button type="submit" style={btnStyle(t.accentBtn)}>
+              'Enter Eloise ✨'
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  // ── MAIN APP ──
+  return (
+    <div style={{ minHeight:'100vh', position:'relative', fontFamily: t.font }}>
+      <ThemedBackground theme={theme} />
+      {t.bgOverlay !== 'none' && (
+        <div style={{ position:'absolute', inset:0, background: t.bgOverlay, pointerEvents:'none', zIndex:0 }} />
+      )}
+
+      {/* Header */}
+      <header style={{
+        background: t.headerBg, backdropFilter:'blur(20px)',
+        borderBottom:`2px solid ${t.headerBorder}`,
+        padding:'18px 30px', display:'flex', justifyContent:'space-between',
+        alignItems:'center', position:'sticky', top:0, zIndex:100
+      }}>
+        <div style={{ display:'flex', alignItems:'center', gap:'12px' }}>
+          <div style={{ width:'36px', height:'50px' }}><CarnationLogo size={36} /></div>
+          <h1 style={{
+            margin:0, fontFamily: t.titleFont, fontSize:'42px', fontWeight:'700',
+            background: t.titleGradient !== 'none' ? t.titleGradient : 'none',
+            WebkitBackgroundClip: t.titleGradient !== 'none' ? 'text' : 'unset',
+            backgroundClip: t.titleGradient !== 'none' ? 'text' : 'unset',
+            WebkitTextFillColor: t.titleGradient !== 'none' ? 'transparent' : (t.titleColor || t.textPrimary),
+            color: t.titleColor || t.textPrimary,
+            letterSpacing: 'normal'
+          }}>Eloise</h1>
+        </div>
+        <div style={{ display:'flex', gap:'12px', alignItems:'center', flexWrap:'wrap' }}>
+          {syncing && <span style={{ fontSize:'12px', color: t.textSecondary, fontFamily: t.font }}>saving ✨</span>}
+          <ThemeSwitcher current={theme} onChange={setTheme} t={t} />
+          {[
+            { label: '+ New Post', bg: t.accentBtn2, action: () => setShowNewBlog(!showNewBlog) },
+            { label: `👤 ${currentUser}`, bg: t.accentBtn3, action: () => setShowProfile(!showProfile) },
+            { label: '🚪 Exit', bg: t.accentBtn, action: handleLogout },
+          ].map((btn, i) => (
+            <button key={i} onClick={btn.action} style={{
+              background: btn.bg, border:'none', borderRadius:'20px',
+              padding:'10px 20px', color:'white', fontWeight:'600',
+              cursor:'pointer', fontSize:'13px', fontFamily: t.font,
+              boxShadow:'0 4px 12px rgba(0,0,0,0.15)', transition:'all 0.2s'
+            }}>{btn.label}</button>
+          ))}
+        </div>
+      </header>
+
+      {/* Main content */}
+      <div style={{ maxWidth:'1200px', margin:'0 auto', padding:'40px 20px', position:'relative', zIndex:10 }}>
+
+        {/* Profile modal */}
+        {showProfile && (
+          <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.45)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:200 }}
+            onClick={() => setShowProfile(false)}>
+            <div style={{
+              background: 'white',
+              borderRadius:'30px', padding:'50px 40px', maxWidth:'440px', width:'90%',
+              textAlign:'center', boxShadow:'0 20px 60px rgba(0,0,0,0.2)',
+              border:`2px solid ${t.modalBorder}`
+            }} onClick={(e) => e.stopPropagation()}>
+              <div style={{ width:'80px', height:'112px', margin:'0 auto 20px' }}><CarnationLogo size={80} /></div>
+              <h2 style={{ fontSize:'26px', margin:'0 0 10px 0', color: t.textPrimary, fontFamily: t.titleFont }}>@{currentUser}</h2>
+              <p style={{ color: t.textSecondary, marginBottom:'25px' }}>Member since {users[currentUser]?.joinDate}</p>
+              <div style={{ background: t.inputBg, borderRadius:'20px', padding:'20px', marginBottom:'25px' }}>
+                <p style={{ margin:'0', color: t.textBody, fontSize:'14px' }}>
+                  📝 {blogs.filter(b => b.author === currentUser).length} posts
+                </p>
+              </div>
+              <button onClick={() => setShowProfile(false)} style={btnStyle(t.accentBtn3)}>Close</button>
+            </div>
+          </div>
+        )}
+
+        {/* New post modal */}
+        {showNewBlog && (
+          <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.45)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:200 }}
+            onClick={() => setShowNewBlog(false)}>
+            <div style={{
+              background: 'white',
+              borderRadius:'30px', padding:'40px', maxWidth:'600px', width:'90%',
+              boxShadow:'0 20px 60px rgba(0,0,0,0.2)', border:`2px solid ${t.modalBorder}`
+            }} onClick={(e) => e.stopPropagation()}>
+              <h2 style={{ fontSize:'26px', margin:'0 0 25px 0', color: t.textPrimary, fontFamily: t.titleFont }}>
+                '✨ Write Something New'
+              </h2>
+              <form onSubmit={handleCreateBlog}>
+                <input type="text" placeholder="Blog Title" value={title} onChange={(e) => setTitle(e.target.value)} style={inputStyle} />
+                <textarea placeholder="Write your blog post here..." value={content} onChange={(e) => setContent(e.target.value)}
+                  style={{...inputStyle, minHeight:'200px', resize:'vertical', marginBottom:'20px'}} />
+                <div style={{ display:'flex', gap:'12px' }}>
+                  <button type="submit" style={{ ...btnStyle(t.accentBtn), flex:1 }}>
+                    'Publish ✨'
+                  </button>
+                  <button type="button" onClick={() => setShowNewBlog(false)}
+                    style={{ ...btnStyle('#e0e0e0'), flex:1, color:'#333' }}>
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Blog grid */}
+        <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(320px, 1fr))', gap:'24px' }}>
+          {blogs.length === 0 ? (
+            <div style={{ gridColumn:'1 / -1', textAlign:'center', padding:'80px 20px', color: t.textSecondary }}>
+              <div style={{ width:'80px', height:'112px', margin:'0 auto 20px' }}><CarnationLogo size={80} /></div>
+              <h3 style={{ fontSize:'20px', marginBottom:'10px', fontFamily: t.titleFont, color: t.textPrimary }}>No posts yet!</h3>
+              <p>Be the first to share something beautiful 💕</p>
+            </div>
+          ) : blogs.map(blog => (
+            <div key={blog.id} style={{
+              background: t.cardBg, backdropFilter:'blur(20px)',
+              borderRadius:'25px', padding:'28px',
+              boxShadow: '0 8px 32px rgba(0,0,0,0.08)',
+              border:`2px solid ${t.cardBorder}`, transition:'all 0.3s ease',
+              position:'relative', overflow:'hidden'
+            }}
+              onMouseEnter={(e) => { e.currentTarget.style.transform='translateY(-6px)'; e.currentTarget.style.boxShadow='0 16px 48px rgba(0,0,0,0.15)'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.transform='translateY(0)'; e.currentTarget.style.boxShadow='0 8px 32px rgba(0,0,0,0.08)'; }}
+            >
+              <div style={{ position:'absolute', top:'10px', right:'12px', fontSize:'24px', opacity:0.25 }}>{t.deco}</div>
+              <h3 style={{ margin:'0 0 10px 0', color: t.textPrimary, fontWeight:'700', fontFamily: t.titleFont, fontSize:'26px' }}>
+                {blog.title}
+              </h3>
+              <p style={{ fontSize:'13px', color: t.textSecondary, margin:'0 0 14px 0', fontWeight:'500' }}>
+                @{blog.author} • {blog.date}
+              </p>
+              <p style={{
+                fontSize:'14px', color: t.textBody, lineHeight:'1.6', margin:'0 0 6px 0',
+                ...(expandedPosts[blog.id] ? {} : {
+                  display:'-webkit-box', WebkitLineClamp:'4', WebkitBoxOrient:'vertical', overflow:'hidden'
+                })
+              }}>
+                {blog.content}
+              </p>
+              {blog.content.length > 200 && (
+                <button onClick={() => toggleExpand(blog.id)} style={{
+                  background:'none', border:'none', cursor:'pointer', padding:'0 0 12px 0',
+                  fontSize:'13px', fontWeight:'600', color: t.textSecondary,
+                  fontFamily: t.font, textDecoration:'underline', display:'block'
+                }}>
+                  {expandedPosts[blog.id] ? 'Show less ▲' : 'Read more ▼'}
+                </button>
+              )}
+              {blog.content.length <= 200 && <div style={{marginBottom:'14px'}} />}
+              {/* Action buttons */}
+              <div style={{ display:'flex', gap:'8px', justifyContent:'space-between', alignItems:'center',
+                paddingTop:'16px', borderTop:`1px solid ${t.cardBorder}` }}>
+                <button onClick={() => toggleLike(blog.id)} style={{
+                  flex:1, padding:'10px', border:'none', borderRadius:'15px',
+                  background: (blog.likedBy||[]).includes(currentUser) ? t.likeBtn : t.inputBg,
+                  color: (blog.likedBy||[]).includes(currentUser) ? 'white' : t.textSecondary,
+                  fontWeight:'600', cursor:'pointer', fontSize:'14px', fontFamily: t.font,
+                  display:'flex', alignItems:'center', justifyContent:'center', gap:'5px',
+                  transition:'all 0.2s'
+                }}>❤️ {blog.likes || 0}</button>
+                <button onClick={() => toggleDislike(blog.id)} style={{
+                  flex:1, padding:'10px', border:'none', borderRadius:'15px',
+                  background: (blog.dislikedBy||[]).includes(currentUser) ? '#b0b0b0' : t.inputBg,
+                  color: (blog.dislikedBy||[]).includes(currentUser) ? 'white' : t.textSecondary,
+                  fontWeight:'600', cursor:'pointer', fontSize:'14px', fontFamily: t.font,
+                  display:'flex', alignItems:'center', justifyContent:'center', gap:'5px',
+                  transition:'all 0.2s'
+                }}>👎 {blog.dislikes || 0}</button>
+                <button onClick={() => toggleComments(blog.id)} style={{
+                  flex:1, padding:'10px', border:'none', borderRadius:'15px',
+                  background: openComments[blog.id] ? t.accentBtn3 : t.inputBg,
+                  color: openComments[blog.id] ? 'white' : t.textSecondary,
+                  fontWeight:'600', cursor:'pointer', fontSize:'14px', fontFamily: t.font,
+                  display:'flex', alignItems:'center', justifyContent:'center', gap:'5px'
+                }}>💬 {(blog.comments || []).length}</button>
+                {blog.author === currentUser && (
+                  <button onClick={() => deleteBlog(blog.id)} style={{
+                    padding:'10px 14px', border:'none', borderRadius:'15px',
+                    background: '#f0f0f0', color:'#ff6b6b', fontWeight:'600',
+                    cursor:'pointer', fontSize:'14px', fontFamily: t.font
+                  }}>🗑️</button>
+                )}
+              </div>
+
+              {/* Comments section */}
+              {openComments[blog.id] && (
+                <div style={{ marginTop:'16px', paddingTop:'16px', borderTop:`1px solid ${t.cardBorder}` }}>
+                  {/* Existing comments */}
+                  {(blog.comments || []).length === 0 && (
+                    <p style={{ fontSize:'13px', color: t.textSecondary, marginBottom:'12px', textAlign:'center' }}>
+                      No comments yet — be the first! 💕
+                    </p>
+                  )}
+                  {(blog.comments || []).map(c => (
+                    <div key={c.id} style={{
+                      background: t.inputBg, borderRadius:'14px', padding:'10px 14px',
+                      marginBottom:'8px', display:'flex', justifyContent:'space-between', alignItems:'flex-start'
+                    }}>
+                      <div style={{ flex:1 }}>
+                        <span style={{ fontSize:'12px', fontWeight:'700', color: t.textPrimary, fontFamily: t.font }}>
+                          @{c.author}
+                        </span>
+                        <span style={{ fontSize:'11px', color: t.textSecondary, marginLeft:'8px' }}>{c.date}</span>
+                        <p style={{ fontSize:'13px', color: t.textBody, margin:'4px 0 0 0', lineHeight:'1.5' }}>{c.text}</p>
+                      </div>
+                      {c.author === currentUser && (
+                        <button onClick={() => deleteComment(blog.id, c.id)} style={{
+                          background:'none', border:'none', color:'#ff9999', cursor:'pointer',
+                          fontSize:'13px', marginLeft:'8px', padding:'2px'
+                        }}>✕</button>
+                      )}
+                    </div>
+                  ))}
+                  {/* Comment input */}
+                  <div style={{ display:'flex', gap:'8px', marginTop:'8px' }}>
+                    <input
+                      type="text"
+                      placeholder="Write a comment..."
+                      value={commentInputs[blog.id] || ''}
+                      onChange={(e) => setCommentInputs(prev => ({ ...prev, [blog.id]: e.target.value }))}
+                      onKeyDown={(e) => { if (e.key === 'Enter') addComment(blog.id); }}
+                      style={{
+                        flex:1, padding:'10px 14px', border:'none', borderRadius:'14px',
+                        background: t.inputBg, fontSize:'13px', outline:'none',
+                        color: t.textPrimary, fontFamily: t.font
+                      }}
+                    />
+                    <button onClick={() => addComment(blog.id)} style={{
+                      padding:'10px 16px', border:'none', borderRadius:'14px',
+                      background: t.accentBtn, color:'white', fontWeight:'600',
+                      cursor:'pointer', fontSize:'13px', fontFamily: t.font
+                    }}>Send</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Floating decos */}
+      <div style={{ position:'fixed', bottom:'30px', right:'30px', fontSize:'44px', opacity:0.15, pointerEvents:'none', zIndex:5 }}>{t.deco}</div>
+      <div style={{ position:'fixed', top:'30%', left:'20px', fontSize:'52px', opacity:0.12, pointerEvents:'none', zIndex:5 }}>{t.deco2}</div>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<ElodieBlogApp />);
+</script>
+</body>
+</html>
